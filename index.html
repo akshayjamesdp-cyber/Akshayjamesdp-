@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Akshayjamesdp — DOP & Production Manager</title>
+  <script src="lib/tailwind.js"></script>
+  <!-- PDF.js for client-side multi-page PDF text extraction -->
+  <script src="lib/pdf.min.js"></script>
+  <script>if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf.worker.min.js"; }</script>
+  <link href="fonts/fonts.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            mintui: {
+              canvas: '#F7FAF9',
+              alertCanvas: '#FAF5F2',
+              slate: '#1A2530',
+              muted: '#6B7A8C',
+              emerald: '#46B678',
+              emeraldSoft: '#E4F6EC',
+              amber: '#EC943A',
+              amberSoft: '#FDF2E6',
+              royal: '#4B7BE5',
+              royalSoft: '#EBF1FD',
+              violet: '#7B68EE',
+              violetSoft: '#F0EEFD',
+              coral: '#E06D58',
+              coralSoft: '#FCECE9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: #1A2530;
+      background: linear-gradient(145deg, #DCE4F2 0%, #E8EEF7 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(26, 37, 48, 0.14);
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .soft-elevated {
+      background: #FFFFFF;
+      box-shadow: 0 10px 28px -8px rgba(26, 37, 48, 0.08), 0 2px 6px -1px rgba(26, 37, 48, 0.03);
+      border: 1px solid #E6ECE9;
+    }
+
+    .row-card {
+      background: #FFFFFF;
+      box-shadow: 0 4px 14px -4px rgba(26, 37, 48, 0.05);
+      border: 1px solid #E6ECE9;
+    }
+
+    /* Clean print layout for PDF export */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #printable-invoice-area, #printable-invoice-area * {
+        visibility: visible;
+      }
+      #printable-invoice-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #1A2530 !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 24px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:py-6 relative">
+
+  <!-- Decorative Oversized Translucent Pastel Orbs Behind Device Frame -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden flex items-center justify-center">
+    <div class="w-[340px] h-[340px] rounded-full bg-[#CBE5D6]/80 blur-[2px] -translate-x-44 -translate-y-48"></div>
+    <div class="w-[300px] h-[300px] rounded-full bg-[#EAD4DA]/80 blur-[2px] translate-x-44 translate-y-44"></div>
+    <div class="w-[220px] h-[220px] rounded-full bg-[#CBE5D6]/65 translate-x-40 -translate-y-56"></div>
+  </div>
+
+  <!-- Centered Mobile Device Card (max-w-420px) -->
+  <div id="app-shell" class="w-full sm:max-w-[420px] h-[100dvh] sm:h-[856px] sm:max-h-[93vh] bg-[#F7FAF9] sm:rounded-[36px] sm:border-[5px] sm:border-white sm:shadow-[0_28px_70px_-15px_rgba(26,37,48,0.18)] flex flex-col relative overflow-hidden z-10 transition-colors duration-300">
+
+    <!-- Compact Pure White Top Header -->
+    <header class="bg-white px-5 pt-4 pb-3 flex items-center justify-between gap-2 shrink-0 z-20 border-b border-[#E6ECE9]">
+      <div class="min-w-0">
+        <h1 class="text-[20px] font-extrabold tracking-tight text-mintui-slate leading-none truncate">Akshayjamesdp</h1>
+        <p id="header-date" class="text-[11px] font-medium text-mintui-muted mt-1 truncate"></p>
+      </div>
+
+      <button onclick="openWorkModal()" class="px-3.5 py-2 rounded-full bg-mintui-emerald hover:bg-emerald-600 text-white text-[11.5px] font-bold shadow-xs active:scale-95 transition shrink-0 flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Add Work
+      </button>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto pb-24">
+
+      <!-- =================================================================== -->
+      <!-- TAB 1: DATES (MONTHLY WORK CALENDAR + OVERVIEW + REMINDERS + WORKS) -->
+      <!-- =================================================================== -->
+      <section id="tab-dates" class="px-4 pt-3.5 space-y-3.5">
+
+        <!-- Interactive Monthly Work Calendar Card -->
+        <div class="soft-elevated rounded-2xl p-3.5 space-y-3">
+          <!-- Month Navigation & Today Reset -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="changeCalendarMonth(-1)" aria-label="Previous Month"
+                class="w-8 h-8 rounded-full bg-[#F2F8F5] hover:bg-emerald-100/70 border border-[#E6ECE9] text-mintui-slate flex items-center justify-center active:scale-90 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
+              <h2 id="calendar-month-label" class="text-[15px] font-extrabold text-mintui-slate px-1 min-w-[126px] text-center">
+                December 2026
+              </h2>
+              <button type="button" onclick="changeCalendarMonth(1)" aria-label="Next Month"
+                class="w-8 h-8 rounded-full bg-[#F2F8F5] hover:bg-emerald-100/70 border border-[#E6ECE9] text-mintui-slate flex items-center justify-center active:scale-90 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+
+            <button type="button" onclick="jumpToTodayCalendar()" class="px-2.5 py-1 rounded-full bg-[#F2F8F5] hover:bg-emerald-100/70 border border-[#E6ECE9] text-[10.5px] font-bold text-mintui-slate active:scale-95 transition">
+              Today
+            </button>
+          </div>
+
+          <!-- Color Legend Strip: Red = Confirmed Work, Yellow = Not Confirmed -->
+          <div class="flex items-center justify-between bg-[#F7FAF9] border border-[#E6ECE9] rounded-xl px-3 py-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-2 ring-[#FEE2E2]"></span>
+              <span class="text-[10.5px] font-bold text-[#DC2626]">Confirmed Work</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#EAB308] ring-2 ring-[#FEF9C3]"></span>
+              <span class="text-[10.5px] font-bold text-[#A16207]">Not Confirmed</span>
+            </div>
+          </div>
+
+          <!-- 7-Column Weekday Headers (Sun–Sat) -->
+          <div class="grid grid-cols-7 gap-1 text-center">
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Sun</span>
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Mon</span>
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Tue</span>
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Wed</span>
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Thu</span>
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Fri</span>
+            <span class="text-[10px] font-extrabold uppercase text-mintui-muted">Sat</span>
+          </div>
+
+          <!-- 7-Column Tappable Date Cells Grid -->
+          <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Production Overview Summary Strip (Live Counts) -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <div class="row-card rounded-xl p-2 text-center">
+            <span id="stat-reminders" class="block text-[15px] font-extrabold text-mintui-emerald leading-tight">0</span>
+            <span class="block text-[9px] font-bold text-mintui-muted mt-0.5">Reminders</span>
+          </div>
+          <div class="row-card rounded-xl p-2 text-center">
+            <span id="stat-confirmed" class="block text-[15px] font-extrabold text-[#DC2626] leading-tight">0</span>
+            <span class="block text-[9px] font-bold text-mintui-muted mt-0.5">Confirmed</span>
+          </div>
+          <div class="row-card rounded-xl p-2 text-center">
+            <span id="stat-unconfirmed" class="block text-[15px] font-extrabold text-[#A16207] leading-tight">0</span>
+            <span class="block text-[9px] font-bold text-mintui-muted mt-0.5">Not Conf.</span>
+          </div>
+          <div class="row-card rounded-xl p-2 text-center">
+            <span id="stat-total" class="block text-[15px] font-extrabold text-mintui-slate leading-tight">0</span>
+            <span class="block text-[9px] font-bold text-mintui-muted mt-0.5">Total Works</span>
+          </div>
+        </div>
+
+        <!-- Selected Date Contextual Banner -->
+        <div id="selected-date-banner" class="hidden row-card rounded-2xl p-3.5 space-y-2 border-l-4 border-l-mintui-emerald">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Upcoming Reminders Strip (Active 5d, 3d, 1d alerts) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-[14px] font-extrabold text-mintui-slate">Upcoming Reminders</h3>
+            <span class="text-[10.5px] font-semibold text-mintui-muted">5d · 3d · 1d</span>
+          </div>
+          <div id="upcoming-reminders-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Saved Works List -->
+        <div class="space-y-2.5 pt-0.5">
+          <div class="flex items-center justify-between px-0.5">
+            <div>
+              <h3 id="saved-works-heading" class="text-[14px] font-extrabold text-mintui-slate">Saved Works (0)</h3>
+              <p id="saved-works-subtext" class="text-[10px] text-mintui-muted">Tap status pill to toggle Red / Yellow</p>
+            </div>
+            <button id="clear-date-filter-btn" onclick="clearSelectedCalendarDate()" class="hidden px-2.5 py-1 rounded-full bg-white border border-[#E6ECE9] text-[10.5px] font-bold text-mintui-royal hover:bg-slate-50 transition">
+              Show All
+            </button>
+          </div>
+          <div id="work-bookings-list" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 2: EQUIPMENTS (ZERO PRESETS + PDF / TEXT EXTRACTOR)             -->
+      <!-- =================================================================== -->
+      <section id="tab-equipments" class="hidden px-4 pt-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-mintui-slate leading-tight">Equipment Extractor</h2>
+            <p class="text-[11.5px] text-mintui-muted">Upload PDF/Text or enter equipment</p>
+          </div>
+          <span id="eq-saved-pill" class="px-2.5 py-1 rounded-full bg-mintui-emeraldSoft text-mintui-emerald text-[10.5px] font-extrabold">
+            0 Saved
+          </span>
+        </div>
+
+        <!-- Select Saved Work Dropdown -->
+        <div class="row-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-mintui-muted shrink-0">Saved Work:</span>
+          <select id="eq-project-select" onchange="selectProject(this.value)" class="bg-transparent text-xs font-extrabold text-mintui-slate focus:outline-none text-right truncate flex-1 cursor-pointer">
+            <!-- Rendered by JS -->
+          </select>
+        </div>
+
+        <!-- Upload PDF or Text File Dropzone -->
+        <div class="soft-elevated rounded-2xl p-4 space-y-3 border border-emerald-100/80">
+          <label for="kit-file-input" class="block border-2 border-dashed border-emerald-300/80 hover:border-mintui-emerald bg-[#F2F8F5]/70 hover:bg-[#F2F8F5] rounded-2xl p-4 text-center cursor-pointer transition">
+            <input id="kit-file-input" type="file" accept=".pdf,.txt,.csv,text/plain,application/pdf" onchange="handleKitFileUpload(event)" class="hidden" />
+            <div class="w-10 h-10 rounded-full bg-mintui-emerald text-white flex items-center justify-center mx-auto shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <p class="text-xs font-extrabold text-mintui-slate mt-2">Upload PDF or Text File</p>
+            <p class="text-[10.5px] text-mintui-muted mt-0.5">.PDF, .TXT, or .CSV</p>
+            <span id="uploaded-file-badge" class="hidden inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-bold text-mintui-emerald"></span>
+          </label>
+
+          <!-- Paste Equipment & Price List Textarea (Zero Preset Text) -->
+          <div class="space-y-1.5">
+            <label for="paste-kit-textarea" class="block text-[11px] font-bold text-mintui-slate">Quote Text</label>
+            <textarea id="paste-kit-textarea" rows="4" placeholder="Paste quote text..." class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl p-2.5 text-xs leading-relaxed text-mintui-slate focus:outline-none focus:border-mintui-emerald"></textarea>
+          </div>
+
+          <button type="button" onclick="extractFromTextarea()" class="w-full py-2.5 rounded-xl bg-mintui-slate hover:bg-slate-800 text-white text-xs font-bold shadow-xs active:scale-[0.99] transition">
+            Extract Items
+          </button>
+
+          <!-- Collapsible Extracted Raw Text Preview Box -->
+          <div id="raw-text-wrapper" class="hidden pt-1 border-t border-slate-100">
+            <button type="button" onclick="toggleRawTextPreview()" class="w-full flex items-center justify-between text-[11px] font-bold text-mintui-muted hover:text-mintui-slate py-1">
+              <span>Extracted Raw Text</span>
+              <span id="raw-text-chevron">Show ▾</span>
+            </button>
+            <pre id="raw-text-box" class="hidden mt-1.5 bg-[#F6F9FB] border border-slate-200 rounded-xl p-2.5 text-[10px] text-mintui-slate whitespace-pre-wrap max-h-32 overflow-y-auto font-mono"></pre>
+          </div>
+        </div>
+
+        <!-- Editable Extracted Review List Section -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <div>
+              <h3 class="text-[14.5px] font-bold text-mintui-slate">Equipment Items</h3>
+              <p class="text-[10.5px] text-mintui-muted">Edit name, qty, days, or rate (₹)</p>
+            </div>
+            <button type="button" onclick="addBlankEquipmentRow()" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10.5px] font-bold text-mintui-slate hover:bg-slate-50 active:scale-95 transition">
+              + Add Row
+            </button>
+          </div>
+
+          <!-- Dynamic Extracted Items Container -->
+          <div id="extracted-kit-list" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Kit Subtotal & Action Buttons -->
+          <div id="kit-actions-card" class="hidden soft-elevated rounded-2xl p-4 space-y-3 border border-emerald-100">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-mintui-muted block">Total</span>
+                <span id="kit-total-preview" class="text-[20px] font-extrabold text-mintui-slate">₹0</span>
+              </div>
+              <span id="kit-item-count-label" class="px-2.5 py-1 rounded-full bg-mintui-emeraldSoft text-mintui-emerald text-[11px] font-extrabold">
+                0 items
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="saveKitToSelectedWork()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-mintui-slate text-xs font-bold shadow-2xs active:scale-95 transition">
+                Save to Work
+              </button>
+              <button type="button" onclick="makeEquipmentInvoiceFromKit()" class="py-2.5 px-3 rounded-xl bg-mintui-emerald hover:bg-emerald-600 text-white text-xs font-bold shadow-sm active:scale-95 transition">
+                Make Invoice →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 3: INVOICES (EQUIPMENT & REMUNERATION + BILLING PROFILE)        -->
+      <!-- =================================================================== -->
+      <section id="tab-invoices" class="hidden px-4 pt-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-mintui-slate leading-tight">Invoices</h2>
+            <p class="text-[11.5px] text-mintui-muted">Equipment &amp; DOP remuneration</p>
+          </div>
+          <span id="inv-badge-id" class="px-2.5 py-1 rounded-full bg-white border border-slate-200/80 text-[10.5px] font-bold text-mintui-royal">
+            —
+          </span>
+        </div>
+
+        <!-- Synced Saved Work Selector -->
+        <div class="row-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-mintui-muted shrink-0">Billed Work:</span>
+          <select id="inv-project-select" onchange="selectProject(this.value)" class="bg-transparent text-xs font-extrabold text-mintui-slate focus:outline-none text-right truncate flex-1 cursor-pointer">
+            <!-- Rendered by JS -->
+          </select>
+        </div>
+
+        <!-- Collapsible My Billing Profile Editor (Zero Preset Text, Persisted in localStorage) -->
+        <div class="row-card rounded-2xl overflow-hidden">
+          <button type="button" onclick="toggleBillingProfilePanel()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50/70 transition">
+            <div>
+              <span class="text-xs font-extrabold text-mintui-slate block">My Billing Profile</span>
+              <span id="billing-profile-subtitle" class="text-[10px] text-mintui-muted">Set business name, GSTIN &amp; bank details</span>
+            </div>
+            <span id="billing-profile-chevron" class="text-xs font-bold text-mintui-emerald">Edit ▾</span>
+          </button>
+
+          <div id="billing-profile-body" class="hidden px-3.5 pb-3.5 pt-2 border-t border-[#E6ECE9] space-y-2">
+            <div>
+              <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Business / Full Name</label>
+              <input id="bp-name" type="text" placeholder="Business name" oninput="saveBillingProfile()"
+                class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+            <div>
+              <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Address</label>
+              <input id="bp-address" type="text" placeholder="Studio address" oninput="saveBillingProfile()"
+                class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Phone / Email</label>
+                <input id="bp-contact" type="text" placeholder="Phone or email" oninput="saveBillingProfile()"
+                  class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+              </div>
+              <div>
+                <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">GSTIN / PAN</label>
+                <input id="bp-gstin" type="text" placeholder="Tax ID" oninput="saveBillingProfile()"
+                  class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Bank / UPI Details</label>
+              <textarea id="bp-bank" rows="2" placeholder="Bank account or UPI" oninput="saveBillingProfile()"
+                class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl p-2 text-xs text-mintui-slate focus:outline-none focus:border-mintui-emerald"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable Invoice Number & Invoice Date Row (Zero Preset Text) -->
+        <div class="row-card rounded-xl px-3.5 py-2.5 grid grid-cols-2 gap-2">
+          <div>
+            <label for="inv-number-input" class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Invoice #</label>
+            <input id="inv-number-input" type="text" value="" placeholder="Invoice #" oninput="updateCustomInvoiceNumber(this.value)"
+              class="w-full bg-[#F6F9FB] border border-[#E6ECE9] rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+          </div>
+          <div>
+            <label for="inv-date-input" class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Invoice Date</label>
+            <input id="inv-date-input" type="date" value="" oninput="updateCustomInvoiceDate(this.value)"
+              class="w-full bg-[#F6F9FB] border border-[#E6ECE9] rounded-lg px-2.5 py-1.5 text-xs font-bold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+          </div>
+        </div>
+
+        <!-- Segmented Toggle: Equipment Invoice vs Remuneration Invoice -->
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-white border border-[#E6ECE9] shadow-2xs">
+          <button id="inv-seg-equipment" onclick="setInvoiceTabType('equipment')" class="py-2 rounded-lg text-xs font-bold transition bg-mintui-emerald text-white shadow-2xs">
+            Equipment Invoice
+          </button>
+          <button id="inv-seg-remuneration" onclick="setInvoiceTabType('remuneration')" class="py-2 rounded-lg text-xs font-semibold transition text-mintui-muted hover:text-mintui-slate">
+            Remuneration Invoice
+          </button>
+        </div>
+
+        <!-- Tax & Day Controls -->
+        <div id="inv-controls-box" class="row-card rounded-2xl p-3.5 space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Crisp White Printable Invoice Stationery -->
+        <div id="printable-invoice-area" class="soft-elevated rounded-2xl p-4 space-y-3 border border-slate-100">
+          <div id="invoice-stationery-content">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Action Buttons: Print / Save PDF & Send in Mail -->
+        <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+          <button onclick="exportInvoicePDF()" class="py-3 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-mintui-slate text-xs font-bold shadow-2xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5 text-mintui-royal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            Print / Save PDF
+          </button>
+          <button onclick="handoffInvoiceToMail()" class="py-3 px-3 rounded-xl bg-mintui-emerald hover:bg-emerald-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            Send in Mail
+          </button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 4: MAIL COMPOSER (ZERO PRESET TEXT OR TEMPLATES)                -->
+      <!-- =================================================================== -->
+      <section id="tab-mail" class="hidden px-4 pt-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-mintui-slate leading-tight">Client Mail</h2>
+            <p class="text-[11.5px] text-mintui-muted">Compose and send to client</p>
+          </div>
+          <button type="button" onclick="clearMailComposer()" class="px-2.5 py-1 rounded-full bg-white border border-[#E6ECE9] text-[10.5px] font-bold text-mintui-muted hover:text-mintui-slate transition">
+            Clear
+          </button>
+        </div>
+
+        <!-- Synced Saved Work Selector -->
+        <div class="row-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-mintui-muted shrink-0">Saved Work:</span>
+          <select id="mail-project-select" onchange="selectProject(this.value)" class="bg-transparent text-xs font-extrabold text-mintui-slate focus:outline-none text-right truncate flex-1 cursor-pointer">
+            <!-- Rendered by JS -->
+          </select>
+        </div>
+
+        <!-- Optional Data-Insert Chips (Pulls only user-entered values from selected work) -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" onclick="insertWorkDataChip('summary')" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-white hover:bg-[#F2F8F5] text-mintui-emerald border border-emerald-200/80 whitespace-nowrap active:scale-95 transition">
+            + Work Summary
+          </button>
+          <button type="button" onclick="insertWorkDataChip('equipment')" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-white hover:bg-[#F2F8F5] text-mintui-royal border border-blue-200/80 whitespace-nowrap active:scale-95 transition">
+            + Equipment List
+          </button>
+          <button type="button" onclick="insertWorkDataChip('invoice')" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-white hover:bg-[#F2F8F5] text-mintui-violet border border-violet-200/80 whitespace-nowrap active:scale-95 transition">
+            + Invoice Total
+          </button>
+        </div>
+
+        <!-- Clean Blank Mail Form Card -->
+        <div class="soft-elevated rounded-2xl p-4 space-y-3">
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase tracking-wider text-mintui-muted mb-1">To</label>
+            <input id="mail-to-input" type="email" value="" placeholder="Client email" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+          </div>
+
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Subject</label>
+            <input id="mail-subject-input" type="text" value="" placeholder="Email subject" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[10.5px] font-bold uppercase tracking-wider text-mintui-muted">Message</label>
+              <button type="button" onclick="copyMailBody()" class="text-[11px] font-bold text-mintui-emerald hover:underline">Copy</button>
+            </div>
+            <textarea id="mail-body-input" rows="8" placeholder="Write message..." class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl p-3 text-xs leading-relaxed text-mintui-slate focus:outline-none focus:border-mintui-emerald"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+            <button type="button" onclick="copyMailBody()" class="py-3 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-mintui-slate text-xs font-bold shadow-2xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-3.5 h-3.5 text-mintui-royal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy
+            </button>
+            <button type="button" onclick="dispatchMail()" class="py-3 px-3 rounded-xl bg-mintui-emerald hover:bg-emerald-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              Open Mail App
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ADD / EDIT WORK MODAL DRAWER (ZERO PRESET TEXT)                       -->
+    <!-- ===================================================================== -->
+    <div id="work-modal-drawer" class="hidden absolute inset-0 z-50 bg-mintui-slate/35 backdrop-blur-[2px] flex items-end">
+      <div class="w-full max-h-[90%] overflow-y-auto bg-white rounded-t-[30px] p-5 space-y-3 shadow-2xl border-t border-slate-100">
+        <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="work-modal-title" class="text-base font-extrabold text-mintui-slate">Add Work</h3>
+            <p class="text-[11px] text-mintui-muted">Saved locally</p>
+          </div>
+          <button onclick="closeWorkModal()" class="w-8 h-8 rounded-full bg-slate-100 text-mintui-slate text-xs font-bold flex items-center justify-center">✕</button>
+        </div>
+
+        <input type="hidden" id="edit-work-id" value="" />
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Project Name *</label>
+            <input id="form-work-title" type="text" value="" placeholder="Project name" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Client Name *</label>
+              <input id="form-work-client" type="text" value="" placeholder="Client name" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Client Email</label>
+              <input id="form-work-email" type="email" value="" placeholder="Client email" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Location</label>
+              <input id="form-work-location" type="text" value="" placeholder="Shoot location" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">DOP Day Rate (₹)</label>
+              <input id="form-work-rate" type="number" min="0" step="500" value="" placeholder="Day rate" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Start Date *</label>
+              <input id="form-work-start" type="date" value="" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">End Date *</label>
+              <input id="form-work-end" type="date" value="" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+          </div>
+
+          <!-- Booking Status Segmented Selector: Confirmed (Red) vs Not Confirmed (Yellow) -->
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Booking Status</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="status-opt-confirmed" onclick="setFormBookingStatus('confirmed')"
+                class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-[#FEE2E2] text-[#DC2626] border-2 border-[#EF4444] flex items-center justify-center gap-1.5 transition">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>
+                Confirmed (Red)
+              </button>
+              <button type="button" id="status-opt-unconfirmed" onclick="setFormBookingStatus('unconfirmed')"
+                class="py-2 px-2.5 rounded-xl text-xs font-bold bg-[#F6F9FB] text-mintui-muted border border-slate-200 flex items-center justify-center gap-1.5 transition">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#EAB308]"></span>
+                Not Confirmed (Yellow)
+              </button>
+            </div>
+          </div>
+
+          <!-- Toggleable 5d / 3d / 1d Reminder Pills -->
+          <div class="bg-[#F2F8F5] border border-emerald-100 rounded-xl p-3">
+            <span class="block text-[10.5px] font-bold text-mintui-slate mb-2">Reminder Alerts</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" id="pill-toggle-5d" onclick="toggleFormReminderPill('d5')" class="py-1.5 px-1.5 rounded-full text-[10px] font-bold bg-mintui-emerald text-white transition">
+                ✓ 5 Days Before
+              </button>
+              <button type="button" id="pill-toggle-3d" onclick="toggleFormReminderPill('d3')" class="py-1.5 px-1.5 rounded-full text-[10px] font-bold bg-mintui-emerald text-white transition">
+                ✓ 3 Days Before
+              </button>
+              <button type="button" id="pill-toggle-1d" onclick="toggleFormReminderPill('d1')" class="py-1.5 px-1.5 rounded-full text-[10px] font-bold bg-mintui-emerald text-white transition">
+                ✓ 1 Day Before
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-mintui-muted mb-1">Notes</label>
+            <textarea id="form-work-notes" rows="2" placeholder="Work notes" class="w-full bg-[#F6F9FB] border border-slate-200 rounded-xl p-2.5 text-xs text-mintui-slate focus:outline-none focus:border-mintui-emerald"></textarea>
+          </div>
+        </div>
+
+        <button type="button" onclick="saveWorkEntry()" class="w-full py-3 rounded-xl bg-mintui-emerald hover:bg-emerald-600 text-white text-xs font-bold shadow-sm active:scale-[0.99] transition">
+          Save Work
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast-banner" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute bottom-20 left-5 right-5 z-50 bg-mintui-slate text-white px-4 py-2.5 rounded-full shadow-xl flex items-center justify-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-mintui-emerald shrink-0"></span>
+      <span id="toast-text" class="text-xs font-semibold truncate">Saved</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MINIMALIST PURE WHITE BOTTOM NAVIGATION BAR (4 TABS)                  -->
+    <!-- ===================================================================== -->
+    <nav class="h-16 bg-white border-t border-slate-100 grid grid-cols-4 items-center shrink-0 z-30 px-2">
+      <!-- Tab 1: Dates -->
+      <button onclick="switchTab('dates')" id="bnav-dates" class="h-full flex flex-col items-center justify-center gap-0.5 text-mintui-emerald transition">
+        <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
+          <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
+        </svg>
+        <span class="text-[9.5px] font-bold">Dates</span>
+        <span id="dot-dates" class="w-1.5 h-1.5 rounded-full bg-mintui-emerald"></span>
+      </button>
+
+      <!-- Tab 2: Equipments -->
+      <button onclick="switchTab('equipments')" id="bnav-equipments" class="h-full flex flex-col items-center justify-center gap-0.5 text-mintui-slate/65 hover:text-mintui-slate transition">
+        <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span class="text-[9.5px] font-semibold">Equipments</span>
+        <span id="dot-equipments" class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+      </button>
+
+      <!-- Tab 3: Invoices -->
+      <button onclick="switchTab('invoices')" id="bnav-invoices" class="h-full flex flex-col items-center justify-center gap-0.5 text-mintui-slate/65 hover:text-mintui-slate transition">
+        <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <span class="text-[9.5px] font-semibold">Invoices</span>
+        <span id="dot-invoices" class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+      </button>
+
+      <!-- Tab 4: Mail -->
+      <button onclick="switchTab('mail')" id="bnav-mail" class="h-full flex flex-col items-center justify-center gap-0.5 text-mintui-slate/65 hover:text-mintui-slate transition">
+        <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+        </svg>
+        <span class="text-[9.5px] font-semibold">Mail</span>
+        <span id="dot-mail" class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // PERSISTENT STORAGE & ZERO-PRESET INITIALIZATION ('akshayjamesdp_clean_v1')
+    // =========================================================================
+    const STORAGE_KEY = 'akshayjamesdp_clean_v1';
+    const PROFILE_STORAGE_KEY = 'akshayjamesdp_profile_v1';
+    const _now = new Date();
+    const CURRENT_DATE_ISO = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');
+
+    function loadWorksFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function persistWorksToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.works));
+      } catch (e) {
+        console.error('Storage error:', e);
+      }
+    }
+
+    function loadBillingProfileFromStorage() {
+      try {
+        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (!raw) {
+          return { name: '', address: '', contact: '', gstin: '', bank: '' };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          name: parsed.name || '',
+          address: parsed.address || '',
+          contact: parsed.contact || '',
+          gstin: parsed.gstin || '',
+          bank: parsed.bank || ''
+        };
+      } catch (e) {
+        return { name: '', address: '', contact: '', gstin: '', bank: '' };
+      }
+    }
+
+    const state = {
+      activeTab: 'dates',
+      calendarYear: _now.getFullYear(),
+      calendarMonth: _now.getMonth(), // 0-indexed
+      selectedCalendarDate: null,
+      works: loadWorksFromStorage(), // Starts completely empty ([])
+      billingProfile: loadBillingProfileFromStorage(), // Starts completely blank
+      selectedProjectId: null,
+      workingEquipments: [],
+      rawExtractedText: '',
+      invoiceType: 'equipment',
+      customInvoiceNumbers: {
+        equipment: '',
+        remuneration: ''
+      },
+      customInvoiceDate: '',
+      formBookingStatus: 'confirmed',
+      formReminders: { d5: true, d3: true, d1: true },
+      taxSettings: {
+        gst: false,
+        tds: false
+      }
+    };
+
+    if (state.works.length > 0) {
+      state.selectedProjectId = state.works[0].id;
+      state.workingEquipments = JSON.parse(JSON.stringify(state.works[0].equipments || []));
+    }
+
+    // =========================================================================
+    // DATE & CALENDAR HELPER UTILITIES
+    // =========================================================================
+    function formatINR(num) {
+      return '₹' + Math.round(Number(num || 0)).toLocaleString('en-IN');
+    }
+
+    function parseISODate(iso) {
+      const [y, m, d] = (iso || CURRENT_DATE_ISO).split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function toISODate(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, '0');
+      const d = String(day).padStart(2, '0');
+      return `${year}-${m}-${d}`;
+    }
+
+    function addDaysToISO(iso, offsetDays) {
+      const d = parseISODate(iso);
+      d.setDate(d.getDate() + offsetDays);
+      return toISODate(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function computeShootDays(startIso, endIso, fallbackDays = 1) {
+      if (!startIso) return Math.max(1, fallbackDays);
+      if (!endIso || endIso < startIso) return Math.max(1, fallbackDays);
+      const s = parseISODate(startIso);
+      const e = parseISODate(endIso);
+      const diff = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+      return Math.max(1, diff);
+    }
+
+    function getWorkCoveredDates(work) {
+      const days = computeShootDays(work.startDate, work.endDate, work.shootDays || 1);
+      const dates = [];
+      for (let i = 0; i < days; i++) {
+        dates.push(addDaysToISO(work.startDate, i));
+      }
+      return dates;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = parseISODate(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function getDaysUntil(iso) {
+      const base = parseISODate(CURRENT_DATE_ISO);
+      const target = parseISODate(iso);
+      return Math.round((target - base) / (1000 * 60 * 60 * 24));
+    }
+
+    function getSelectedProject() {
+      if (!state.works.length) return null;
+      return state.works.find(w => w.id === state.selectedProjectId) || state.works[0];
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = message;
+      banner.classList.remove('opacity-0', 'translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0', 'translate-y-2');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // MONTHLY CALENDAR INTERACTIONS (RED = CONFIRMED, YELLOW = NOT CONFIRMED)
+    // =========================================================================
+    function changeCalendarMonth(delta) {
+      let m = state.calendarMonth + delta;
+      let y = state.calendarYear;
+      if (m < 0) {
+        m = 11;
+        y -= 1;
+      } else if (m > 11) {
+        m = 0;
+        y += 1;
+      }
+      state.calendarMonth = m;
+      state.calendarYear = y;
+      renderMonthlyCalendar();
+    }
+
+    function jumpToTodayCalendar() {
+      state.calendarYear = _now.getFullYear();
+      state.calendarMonth = _now.getMonth();
+      state.selectedCalendarDate = null;
+      renderDatesTab();
+    }
+
+    function selectCalendarDate(iso) {
+      state.selectedCalendarDate = (state.selectedCalendarDate === iso) ? null : iso;
+      renderDatesTab();
+    }
+
+    function clearSelectedCalendarDate() {
+      state.selectedCalendarDate = null;
+      renderDatesTab();
+    }
+
+    function renderMonthlyCalendar() {
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      document.getElementById('calendar-month-label').textContent =
+        `${monthNames[state.calendarMonth]} ${state.calendarYear}`;
+
+      const dateStatusMap = {};
+      state.works.forEach(w => {
+        const covered = getWorkCoveredDates(w);
+        const statusKey = w.status === 'unconfirmed' ? 'unconfirmed' : 'confirmed';
+        covered.forEach(dIso => {
+          if (!dateStatusMap[dIso]) {
+            dateStatusMap[dIso] = { confirmed: [], unconfirmed: [] };
+          }
+          dateStatusMap[dIso][statusKey].push(w);
+        });
+      });
+
+      const firstDayWeekday = new Date(state.calendarYear, state.calendarMonth, 1).getDay();
+      const daysInMonth = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDayWeekday; i++) {
+        cellsHtml += `<div class="h-11 rounded-xl"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = toISODate(state.calendarYear, state.calendarMonth, day);
+        const entry = dateStatusMap[iso];
+        const hasConfirmed = entry && entry.confirmed.length > 0;
+        const hasUnconfirmed = entry && entry.unconfirmed.length > 0;
+        const isToday = iso === CURRENT_DATE_ISO;
+        const isSelected = iso === state.selectedCalendarDate;
+
+        let cellBgClass = 'bg-[#F7FAF9] hover:bg-slate-100/80 text-mintui-slate border border-transparent';
+        let dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>`;
+
+        if (hasConfirmed && hasUnconfirmed) {
+          cellBgClass = 'bg-gradient-to-br from-[#FEE2E2] to-[#FEF9C3] text-[#991B1B] font-extrabold border border-[#FCA5A5]';
+          dotHtml = `
+            <span class="flex items-center gap-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#EF4444]"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#EAB308]"></span>
+            </span>
+          `;
+        } else if (hasConfirmed) {
+          cellBgClass = 'bg-[#FEE2E2] hover:bg-red-200/80 text-[#DC2626] font-extrabold border border-[#FCA5A5]/70';
+          dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-[#EF4444]"></span>`;
+        } else if (hasUnconfirmed) {
+          cellBgClass = 'bg-[#FEF9C3] hover:bg-yellow-200/80 text-[#A16207] font-extrabold border border-[#FDE047]/80';
+          dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-[#EAB308]"></span>`;
+        }
+
+        const todayRing = isToday ? 'ring-2 ring-mintui-slate/75 ring-offset-1' : '';
+        const selectedRing = isSelected ? 'ring-2 ring-mintui-emerald ring-offset-1 scale-[1.03]' : '';
+
+        cellsHtml += `
+          <button type="button" onclick="selectCalendarDate('${iso}')"
+            class="h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition active:scale-95 ${cellBgClass} ${todayRing} ${selectedRing}">
+            <span class="text-[12.5px] leading-none">${day}</span>
+            ${dotHtml}
+          </button>
+        `;
+      }
+
+      document.getElementById('calendar-days-grid').innerHTML = cellsHtml;
+      renderSelectedDateBanner();
+    }
+
+    function renderSelectedDateBanner() {
+      const banner = document.getElementById('selected-date-banner');
+      if (!state.selectedCalendarDate) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const iso = state.selectedCalendarDate;
+      const matchingWorks = state.works.filter(w => getWorkCoveredDates(w).includes(iso));
+
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-mintui-emerald block">Selected Date</span>
+            <h4 class="text-xs font-extrabold text-mintui-slate">${formatShortDate(iso)}</h4>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openWorkModal(null, '${iso}')" class="px-2.5 py-1 rounded-full bg-mintui-emerald text-white text-[10.5px] font-bold shadow-2xs active:scale-95 transition">
+              + Add Work on ${formatShortDate(iso)}
+            </button>
+            <button type="button" onclick="clearSelectedCalendarDate()" class="w-6 h-6 rounded-full bg-slate-100 text-mintui-muted text-xs font-bold flex items-center justify-center">
+              ✕
+            </button>
+          </div>
+        </div>
+        ${matchingWorks.length ? `
+          <div class="space-y-1.5 pt-1 border-t border-[#E6ECE9]">
+            ${matchingWorks.map(w => {
+              const isConfirmed = w.status !== 'unconfirmed';
+              return `
+                <div class="flex items-center justify-between text-[11px] bg-[#F7FAF9] rounded-lg px-2.5 py-1.5">
+                  <span class="font-bold text-mintui-slate truncate pr-2">${escapeHtml(w.title)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 ${
+                    isConfirmed ? 'bg-[#FEE2E2] text-[#DC2626]' : 'bg-[#FEF9C3] text-[#A16207]'
+                  }">
+                    ${isConfirmed ? 'Confirmed' : 'Not Confirmed'}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION & PROJECT SELECTION SYNC
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['dates', 'equipments', 'invoices', 'mail'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`bnav-${t}`);
+        const dot = document.getElementById(`dot-${t}`);
+        if (t === tabName) {
+          btn.classList.remove('text-mintui-slate/65');
+          btn.classList.add('text-mintui-emerald');
+          dot.classList.remove('bg-transparent');
+          dot.classList.add('bg-mintui-emerald');
+        } else {
+          btn.classList.add('text-mintui-slate/65');
+          btn.classList.remove('text-mintui-emerald');
+          dot.classList.add('bg-transparent');
+          dot.classList.remove('bg-mintui-emerald');
+        }
+      });
+
+      document.getElementById('main-scroll').scrollTop = 0;
+      syncProjectSelects();
+
+      if (tabName === 'dates') renderDatesTab();
+      if (tabName === 'equipments') renderEquipmentsTab();
+      if (tabName === 'invoices') renderInvoicesTab();
+      if (tabName === 'mail') syncMailRecipientIfEmpty();
+    }
+
+    function selectProject(id) {
+      state.selectedProjectId = id;
+      const proj = getSelectedProject();
+      state.workingEquipments = proj ? JSON.parse(JSON.stringify(proj.equipments || [])) : [];
+      syncProjectSelects();
+
+      if (state.activeTab === 'equipments') renderEquipmentsTab();
+      if (state.activeTab === 'invoices') renderInvoicesTab();
+      if (state.activeTab === 'mail') syncMailRecipientIfEmpty();
+    }
+
+    function syncProjectSelects() {
+      ['eq-project-select', 'inv-project-select', 'mail-project-select'].forEach(selId => {
+        const el = document.getElementById(selId);
+        if (!el) return;
+        if (!state.works.length) {
+          el.innerHTML = `<option value="">No saved works</option>`;
+          return;
+        }
+        el.innerHTML = state.works.map(w => `
+          <option value="${w.id}" ${w.id === state.selectedProjectId ? 'selected' : ''}>
+            ${escapeHtml(w.title)}${w.client ? ` (${escapeHtml(w.client)})` : ''}
+          </option>
+        `).join('');
+      });
+    }
+
+    // =========================================================================
+    // TAB 1: PERSISTENT SAVED WORKS CRUD & UPCOMING REMINDERS
+    // =========================================================================
+    function setFormBookingStatus(status) {
+      state.formBookingStatus = status;
+      const confBtn = document.getElementById('status-opt-confirmed');
+      const unconfBtn = document.getElementById('status-opt-unconfirmed');
+
+      if (status === 'confirmed') {
+        confBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold bg-[#FEE2E2] text-[#DC2626] border-2 border-[#EF4444] flex items-center justify-center gap-1.5 transition';
+        unconfBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-bold bg-[#F6F9FB] text-mintui-muted border border-slate-200 flex items-center justify-center gap-1.5 transition';
+      } else {
+        unconfBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold bg-[#FEF9C3] text-[#A16207] border-2 border-[#EAB308] flex items-center justify-center gap-1.5 transition';
+        confBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-bold bg-[#F6F9FB] text-mintui-muted border border-slate-200 flex items-center justify-center gap-1.5 transition';
+      }
+    }
+
+    function openWorkModal(workId = null, presetStartDate = null) {
+      const modal = document.getElementById('work-modal-drawer');
+      const modalTitle = document.getElementById('work-modal-title');
+      const editIdInput = document.getElementById('edit-work-id');
+
+      if (workId) {
+        const w = state.works.find(item => item.id === workId);
+        if (!w) return;
+        modalTitle.textContent = 'Edit Work';
+        editIdInput.value = w.id;
+        document.getElementById('form-work-title').value = w.title || '';
+        document.getElementById('form-work-client').value = w.client || '';
+        document.getElementById('form-work-email').value = w.email || '';
+        document.getElementById('form-work-location').value = w.location || '';
+        document.getElementById('form-work-rate').value = w.dayRate ? String(w.dayRate) : '';
+        document.getElementById('form-work-start').value = w.startDate || '';
+        document.getElementById('form-work-end').value = w.endDate || w.startDate || '';
+        document.getElementById('form-work-notes').value = w.notes || '';
+        setFormBookingStatus(w.status === 'unconfirmed' ? 'unconfirmed' : 'confirmed');
+        state.formReminders = {
+          d5: !!(w.reminders && w.reminders.d5),
+          d3: !!(w.reminders && w.reminders.d3),
+          d1: !!(w.reminders && w.reminders.d1)
+        };
+      } else {
+        modalTitle.textContent = 'Add Work';
+        editIdInput.value = '';
+        document.getElementById('form-work-title').value = '';
+        document.getElementById('form-work-client').value = '';
+        document.getElementById('form-work-email').value = '';
+        document.getElementById('form-work-location').value = '';
+        document.getElementById('form-work-rate').value = '';
+        const initDate = presetStartDate || state.selectedCalendarDate || '';
+        document.getElementById('form-work-start').value = initDate;
+        document.getElementById('form-work-end').value = initDate;
+        document.getElementById('form-work-notes').value = '';
+        setFormBookingStatus('confirmed');
+        state.formReminders = { d5: true, d3: true, d1: true };
+      }
+
+      syncFormReminderPillsUI();
+      modal.classList.remove('hidden');
+    }
+
+    function closeWorkModal() {
+      document.getElementById('work-modal-drawer').classList.add('hidden');
+    }
+
+    function toggleFormReminderPill(key) {
+      state.formReminders[key] = !state.formReminders[key];
+      syncFormReminderPillsUI();
+    }
+
+    function syncFormReminderPillsUI() {
+      const map = { d5: 'pill-toggle-5d', d3: 'pill-toggle-3d', d1: 'pill-toggle-1d' };
+      const label = { d5: '5 Days Before', d3: '3 Days Before', d1: '1 Day Before' };
+      ['d5', 'd3', 'd1'].forEach(key => {
+        const btn = document.getElementById(map[key]);
+        if (state.formReminders[key]) {
+          btn.className = 'py-1.5 px-1.5 rounded-full text-[10px] font-bold bg-mintui-emerald text-white transition';
+          btn.textContent = `✓ ${label[key]}`;
+        } else {
+          btn.className = 'py-1.5 px-1.5 rounded-full text-[10px] font-semibold bg-white text-mintui-muted border border-slate-200 transition';
+          btn.textContent = label[key];
+        }
+      });
+    }
+
+    function saveWorkEntry() {
+      const editId = document.getElementById('edit-work-id').value;
+      const title = document.getElementById('form-work-title').value.trim();
+      const client = document.getElementById('form-work-client').value.trim();
+      const email = document.getElementById('form-work-email').value.trim();
+      const location = document.getElementById('form-work-location').value.trim();
+      const rawRate = document.getElementById('form-work-rate').value.trim();
+      const dayRate = rawRate === '' ? 0 : Math.max(0, parseFloat(rawRate) || 0);
+      const startDate = document.getElementById('form-work-start').value;
+      const rawEndDate = document.getElementById('form-work-end').value;
+      const endDate = rawEndDate && rawEndDate >= startDate ? rawEndDate : startDate;
+      const shootDays = computeShootDays(startDate, endDate, 1);
+      const status = state.formBookingStatus;
+      const notes = document.getElementById('form-work-notes').value.trim();
+
+      if (!title || !client || !startDate) {
+        showToast('Enter Project Name, Client Name & Start Date');
+        return;
+      }
+
+      if (editId) {
+        const idx = state.works.findIndex(w => w.id === editId);
+        if (idx !== -1) {
+          state.works[idx] = {
+            ...state.works[idx],
+            title,
+            client,
+            email,
+            location,
+            dayRate,
+            startDate,
+            endDate,
+            shootDays,
+            status,
+            reminders: { ...state.formReminders },
+            notes
+          };
+          state.selectedProjectId = editId;
+        }
+      } else {
+        const newWork = {
+          id: 'work-' + Date.now(),
+          title,
+          client,
+          email,
+          location,
+          startDate,
+          endDate,
+          shootDays,
+          status,
+          dayRate,
+          reminders: { ...state.formReminders },
+          notes,
+          equipments: []
+        };
+        state.works.unshift(newWork);
+        state.selectedProjectId = newWork.id;
+        state.workingEquipments = [];
+      }
+
+      const savedDateObj = parseISODate(startDate);
+      state.calendarYear = savedDateObj.getFullYear();
+      state.calendarMonth = savedDateObj.getMonth();
+
+      persistWorksToStorage();
+      closeWorkModal();
+      syncProjectSelects();
+      renderDatesTab();
+      showToast('Work saved');
+    }
+
+    function toggleWorkBookingStatus(workId) {
+      const w = state.works.find(item => item.id === workId);
+      if (!w) return;
+      w.status = w.status === 'unconfirmed' ? 'confirmed' : 'unconfirmed';
+      persistWorksToStorage();
+      renderDatesTab();
+      showToast(w.status === 'confirmed' ? 'Confirmed (Red)' : 'Not Confirmed (Yellow)');
+    }
+
+    function deleteSavedWork(workId) {
+      state.works = state.works.filter(w => w.id !== workId);
+      persistWorksToStorage();
+      if (state.selectedProjectId === workId) {
+        state.selectedProjectId = state.works.length ? state.works[0].id : null;
+        const proj = getSelectedProject();
+        state.workingEquipments = proj ? JSON.parse(JSON.stringify(proj.equipments || [])) : [];
+      }
+      syncProjectSelects();
+      renderDatesTab();
+      showToast('Work deleted');
+    }
+
+    function toggleBookingReminder(workId, key) {
+      const w = state.works.find(item => item.id === workId);
+      if (!w) return;
+      w.reminders[key] = !w.reminders[key];
+      persistWorksToStorage();
+      renderDatesTab();
+      showToast('Reminder updated');
+    }
+
+    function jumpFromWorkCard(workId, targetTab, extra = null) {
+      selectProject(workId);
+      if (targetTab === 'invoices' && extra) state.invoiceType = extra;
+      switchTab(targetTab);
+    }
+
+    function renderDatesTab() {
+      renderMonthlyCalendar();
+
+      // Update Live Production Overview Counters
+      const worksWithReminders = state.works
+        .filter(w => w.reminders && (w.reminders.d5 || w.reminders.d3 || w.reminders.d1))
+        .filter(w => getDaysUntil(w.startDate) >= 0)
+        .sort((a, b) => getDaysUntil(a.startDate) - getDaysUntil(b.startDate));
+
+      const confirmedCount = state.works.filter(w => w.status !== 'unconfirmed').length;
+      const unconfirmedCount = state.works.filter(w => w.status === 'unconfirmed').length;
+
+      document.getElementById('stat-reminders').textContent = worksWithReminders.length;
+      document.getElementById('stat-confirmed').textContent = confirmedCount;
+      document.getElementById('stat-unconfirmed').textContent = unconfirmedCount;
+      document.getElementById('stat-total').textContent = state.works.length;
+
+      // Upcoming Reminders Section
+      const remContainer = document.getElementById('upcoming-reminders-list');
+      if (!worksWithReminders.length) {
+        remContainer.innerHTML = `
+          <div class="row-card rounded-xl p-3 text-center text-[11px] text-mintui-muted">
+            No upcoming reminders
+          </div>
+        `;
+      } else {
+        remContainer.innerHTML = worksWithReminders.map(w => {
+          const days = getDaysUntil(w.startDate);
+          const isConfirmed = w.status !== 'unconfirmed';
+          let badgeText = days === 0 ? 'TODAY' : `${days} DAY${days === 1 ? '' : 'S'} LEFT`;
+          let badgeColor = 'bg-mintui-emeraldSoft text-mintui-emerald border-emerald-200/70';
+          if (days <= 1) badgeColor = 'bg-[#FEE2E2] text-[#DC2626] border-[#FCA5A5]';
+          else if (days <= 3) badgeColor = 'bg-[#FEF9C3] text-[#A16207] border-[#FDE047]';
+
+          const statusDot = isConfirmed
+            ? `<span class="w-2 h-2 rounded-full bg-[#EF4444] shrink-0"></span>`
+            : `<span class="w-2 h-2 rounded-full bg-[#EAB308] shrink-0"></span>`;
+
+          const activePills = [
+            w.reminders.d5 ? '5d' : null,
+            w.reminders.d3 ? '3d' : null,
+            w.reminders.d1 ? '1d' : null
+          ].filter(Boolean).join(' · ');
+
+          return `
+            <div onclick="jumpFromWorkCard('${w.id}', 'mail')" class="row-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-white/95 active:scale-[0.99] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${statusDot}
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-mintui-slate truncate">${escapeHtml(w.title)}</p>
+                  <p class="text-[10.5px] text-mintui-muted truncate">${escapeHtml(w.client)}${activePills ? ` • ${activePills}` : ''}</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[9.5px] font-extrabold border ${badgeColor} shrink-0">
+                ${badgeText}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Filter Saved Works if a calendar date is selected
+      const visibleWorks = state.selectedCalendarDate
+        ? state.works.filter(w => getWorkCoveredDates(w).includes(state.selectedCalendarDate))
+        : state.works;
+
+      const headingEl = document.getElementById('saved-works-heading');
+      const subtextEl = document.getElementById('saved-works-subtext');
+      const clearBtn = document.getElementById('clear-date-filter-btn');
+
+      if (state.selectedCalendarDate) {
+        headingEl.textContent = `Works on ${formatShortDate(state.selectedCalendarDate)}`;
+        subtextEl.textContent = `${visibleWorks.length} saved`;
+        clearBtn.classList.remove('hidden');
+      } else {
+        headingEl.textContent = `Saved Works (${state.works.length})`;
+        subtextEl.textContent = 'Tap status pill to toggle Red / Yellow';
+        clearBtn.classList.add('hidden');
+      }
+
+      // Full List of Saved Works
+      const listEl = document.getElementById('work-bookings-list');
+      if (!visibleWorks.length) {
+        listEl.innerHTML = `
+          <div class="soft-elevated rounded-2xl p-5 text-center space-y-2">
+            <p class="text-xs font-bold text-mintui-slate">No saved works</p>
+            <button onclick="openWorkModal(null, ${state.selectedCalendarDate ? `'${state.selectedCalendarDate}'` : 'null'})" class="px-4 py-2 rounded-full bg-mintui-emerald text-white text-xs font-bold">
+              + Add Work
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = visibleWorks.map(w => {
+        const isConfirmed = w.status !== 'unconfirmed';
+        const daysCount = computeShootDays(w.startDate, w.endDate, w.shootDays || 1);
+        const kitCount = (w.equipments || []).length;
+        const kitTotal = (w.equipments || []).reduce((s, item) => s + (item.qty * item.days * item.rate), 0);
+        const endIso = w.endDate || addDaysToISO(w.startDate, daysCount - 1);
+        const dateRangeText = daysCount > 1
+          ? `${formatShortDate(w.startDate)} – ${formatShortDate(endIso)}`
+          : formatShortDate(w.startDate);
+
+        const statusBadgeHtml = isConfirmed
+          ? `<button type="button" onclick="toggleWorkBookingStatus('${w.id}')"
+               class="px-2.5 py-1 rounded-full bg-[#FEE2E2] hover:bg-red-200/80 text-[#DC2626] border border-[#FCA5A5] text-[10px] font-extrabold flex items-center gap-1.5 transition active:scale-95">
+               <span class="w-2 h-2 rounded-full bg-[#EF4444]"></span>
+               Confirmed
+             </button>`
+          : `<button type="button" onclick="toggleWorkBookingStatus('${w.id}')"
+               class="px-2.5 py-1 rounded-full bg-[#FEF9C3] hover:bg-yellow-200/80 text-[#A16207] border border-[#FDE047] text-[10px] font-extrabold flex items-center gap-1.5 transition active:scale-95">
+               <span class="w-2 h-2 rounded-full bg-[#EAB308]"></span>
+               Not Confirmed
+             </button>`;
+
+        return `
+          <article class="row-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="text-[14px] font-extrabold text-mintui-slate leading-snug truncate">${escapeHtml(w.title)}</h4>
+                <p class="text-[11px] font-medium text-mintui-muted mt-0.5 truncate">${escapeHtml(w.client)}${w.location ? ` • ${escapeHtml(w.location)}` : ''}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openWorkModal('${w.id}')" class="px-2 py-1 rounded-lg bg-[#F4F7FA] hover:bg-slate-200/70 text-[10px] font-bold text-mintui-slate transition">
+                  Edit
+                </button>
+                <button onclick="deleteSavedWork('${w.id}')" class="px-2 py-1 rounded-lg bg-[#FEE2E2] hover:bg-red-200/70 text-[10px] font-bold text-[#DC2626] transition">
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Status Pill + Rate -->
+            <div class="flex items-center justify-between gap-2">
+              ${statusBadgeHtml}
+              <span class="text-[11px] font-extrabold text-mintui-emerald">${w.dayRate ? `${formatINR(w.dayRate)}/d` : '₹0/d'}</span>
+            </div>
+
+            <div class="flex items-center justify-between bg-[#F7FAF9] border border-[#E6ECE9] rounded-xl px-3 py-1.5 text-[11px]">
+              <span class="font-bold text-mintui-slate truncate">${dateRangeText} (${daysCount}d)</span>
+              <span class="text-[10px] font-bold ${kitCount > 0 ? 'text-mintui-royal' : 'text-mintui-muted'} shrink-0">
+                ${kitCount > 0 ? `${kitCount} items (${formatINR(kitTotal)})` : '0 items'}
+              </span>
+            </div>
+
+            <!-- 5d/3d/1d Reminder Toggles -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold text-mintui-muted">Reminders:</span>
+              <div class="flex items-center gap-1">
+                ${['d5', 'd3', 'd1'].map(k => {
+                  const isOn = w.reminders && w.reminders[k];
+                  return `
+                    <button onclick="toggleBookingReminder('${w.id}', '${k}')" class="px-2.5 py-0.5 rounded-full text-[9.5px] font-bold transition ${
+                      isOn ? 'bg-mintui-emerald text-white' : 'bg-slate-100 text-mintui-muted'
+                    }">
+                      ${k.replace('d', '')}d
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${w.notes ? `<p class="text-[10.5px] text-mintui-muted bg-[#F9FBFB] rounded-lg px-2.5 py-1.5 border border-[#E6ECE9]">${escapeHtml(w.notes)}</p>` : ''}
+
+            <!-- Quick-Action Buttons -->
+            <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#E6ECE9]">
+              <button onclick="jumpFromWorkCard('${w.id}', 'equipments')" class="py-1.5 px-2 rounded-lg bg-[#F2F8F5] hover:bg-emerald-100/70 text-mintui-emerald text-[10.5px] font-bold transition">
+                Equipments
+              </button>
+              <button onclick="jumpFromWorkCard('${w.id}', 'invoices', 'equipment')" class="py-1.5 px-2 rounded-lg bg-mintui-royalSoft hover:bg-blue-100/70 text-mintui-royal text-[10.5px] font-bold transition">
+                Invoice
+              </button>
+              <button onclick="jumpFromWorkCard('${w.id}', 'mail')" class="py-1.5 px-2 rounded-lg bg-mintui-violetSoft hover:bg-violet-100/70 text-mintui-violet text-[10.5px] font-bold transition">
+                Mail
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB 2: PDF.JS & TEXT EQUIPMENT EXTRACTOR (ZERO PRESETS)
+    // =========================================================================
+    async function handleKitFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const badge = document.getElementById('uploaded-file-badge');
+      badge.textContent = `${file.name}`;
+      badge.classList.remove('hidden');
+
+      try {
+        let extractedText = '';
+        const lowerName = file.name.toLowerCase();
+
+        if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+          if (!window.pdfjsLib) {
+            throw new Error('PDF parser unavailable');
+          }
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const pagesText = [];
+
+          for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+            const page = await pdfDoc.getPage(pageNum);
+            const textContent = await page.getTextContent();
+            const rowsMap = new Map();
+            textContent.items.forEach(item => {
+              const y = Math.round((item.transform[5] || 0) / 4) * 4;
+              if (!rowsMap.has(y)) rowsMap.set(y, []);
+              rowsMap.get(y).push({ x: item.transform[4] || 0, str: item.str });
+            });
+            const sortedYs = Array.from(rowsMap.keys()).sort((a, b) => b - a);
+            const pageLines = sortedYs.map(y =>
+              rowsMap.get(y)
+                .sort((a, b) => a.x - b.x)
+                .map(i => i.str)
+                .join('  ')
+                .trim()
+            ).filter(Boolean);
+
+            pagesText.push(pageLines.join('\n'));
+          }
+          extractedText = pagesText.join('\n');
+        } else {
+          extractedText = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Read failed'));
+            reader.readAsText(file);
+          });
+        }
+
+        state.rawExtractedText = extractedText;
+        document.getElementById('paste-kit-textarea').value = extractedText;
+        updateRawTextPreviewUI(extractedText);
+        runEquipmentExtraction(extractedText);
+      } catch (err) {
+        console.error(err);
+        showToast('Could not read file');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function updateRawTextPreviewUI(text) {
+      const wrapper = document.getElementById('raw-text-wrapper');
+      const box = document.getElementById('raw-text-box');
+      if (text && text.trim()) {
+        wrapper.classList.remove('hidden');
+        box.textContent = text.trim();
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    function toggleRawTextPreview() {
+      const box = document.getElementById('raw-text-box');
+      const chev = document.getElementById('raw-text-chevron');
+      const isHidden = box.classList.toggle('hidden');
+      chev.textContent = isHidden ? 'Show ▾' : 'Hide ▴';
+    }
+
+    function extractFromTextarea() {
+      const raw = document.getElementById('paste-kit-textarea').value;
+      if (!raw || !raw.trim()) {
+        showToast('Upload file or paste quote text');
+        return;
+      }
+      state.rawExtractedText = raw;
+      updateRawTextPreviewUI(raw);
+      runEquipmentExtraction(raw);
+    }
+
+    function runEquipmentExtraction(rawText) {
+      const proj = getSelectedProject();
+      const defaultDays = proj ? computeShootDays(proj.startDate, proj.endDate, proj.shootDays || 1) : 1;
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsedItems = [];
+
+      const ignoreHeaderRegex = /^(sl\.?\s*no|s\.?\s*no|item\s*name|description|particulars|qty|quantity|rate|price|amount|total|sub\s*total|grand\s*total|gst|tax|invoice|quotation|quote)/i;
+
+      lines.forEach((line, idx) => {
+        if (ignoreHeaderRegex.test(line)) return;
+
+        let days = defaultDays;
+        const daysMatch = line.match(/\b(\d+)\s*(?:days?|d)\b/i);
+        if (daysMatch) {
+          const dVal = parseInt(daysMatch[1], 10);
+          if (dVal >= 1 && dVal <= 60) days = dVal;
+        }
+
+        let qty = 1;
+        const qtyExplicit =
+          line.match(/(?:qty|quantity|nos?)\.?\s*[:\-]?\s*(\d+)/i) ||
+          line.match(/\b[x×]\s*(\d+)\b/i) ||
+          line.match(/\((\d+)\)/);
+
+        if (qtyExplicit) {
+          const qVal = parseInt(qtyExplicit[1], 10);
+          if (qVal >= 1 && qVal <= 50) qty = qVal;
+        }
+
+        const numMatches = [...line.matchAll(/(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d{1,2})?)/gi)];
+        if (!numMatches.length) return;
+
+        const numbers = numMatches.map(m => ({
+          raw: m[0],
+          val: parseFloat(m[1].replace(/,/g, '')),
+          index: m.index
+        })).filter(n => !isNaN(n.val) && n.val > 0);
+
+        if (!numbers.length) return;
+
+        let rate = 0;
+        const currencyTagged = line.match(/(?:₹|rs\.?|inr)\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d{1,2})?)/i);
+        if (currencyTagged) {
+          rate = parseFloat(currencyTagged[1].replace(/,/g, ''));
+        } else {
+          const rateCandidates = numbers.filter(n => n.val >= 50);
+          if (rateCandidates.length >= 2 && qty > 1) {
+            rate = rateCandidates[0].val;
+          } else if (rateCandidates.length >= 1) {
+            rate = rateCandidates[rateCandidates.length - 1].val;
+          } else {
+            rate = numbers[numbers.length - 1].val;
+          }
+        }
+
+        let name = line
+          .replace(/^\d+[\.\)\-\s]+/, '')
+          .replace(/(?:₹|rs\.?|inr)\s*\d[\d,]*(?:\.\d+)?/gi, '')
+          .replace(/(?:qty|quantity|nos?)\.?\s*[:\-]?\s*\d+/gi, '')
+          .replace(/\b[x×]\s*\d+\b/gi, '')
+          .replace(/\(\d+\)/g, '')
+          .replace(/\b\d+\s*(?:days?|d)\b/gi, '')
+          .replace(/[\|\t]+/g, ' ')
+          .replace(/\s{2,}.*$/, '')
+          .replace(/[\-\:\@\/]+$/g, '')
+          .trim();
+
+        if (!name || name.length < 2) {
+          const firstNumPos = numbers[0].index;
+          name = line.slice(0, firstNumPos).replace(/^\d+[\.\)\-\s]+/, '').replace(/[\-\:\|\@]+$/, '').trim();
+        }
+
+        if (name && name.length >= 2 && rate > 0) {
+          parsedItems.push({
+            id: 'ext-' + Date.now() + '-' + idx,
+            name,
+            qty,
+            days,
+            rate: Math.round(rate)
+          });
+        }
+      });
+
+      if (!parsedItems.length) {
+        showToast('No priced items found');
+        return;
+      }
+
+      state.workingEquipments = parsedItems;
+      renderEquipmentsTab();
+      showToast(`Extracted ${parsedItems.length} item${parsedItems.length === 1 ? '' : 's'}`);
+    }
+
+    function updateWorkingEquipmentField(id, field, value) {
+      const item = state.workingEquipments.find(i => i.id === id);
+      if (!item) return;
+      if (field === 'name') {
+        item.name = value;
+      } else if (field === 'qty') {
+        item.qty = Math.max(1, parseInt(value, 10) || 1);
+      } else if (field === 'days') {
+        item.days = Math.max(1, parseInt(value, 10) || 1);
+      } else if (field === 'rate') {
+        item.rate = Math.max(0, parseFloat(value) || 0);
+      }
+      updateKitTotalsUI();
+    }
+
+    function stepWorkingEquipmentQty(id, delta) {
+      const item = state.workingEquipments.find(i => i.id === id);
+      if (!item) return;
+      item.qty = Math.max(1, item.qty + delta);
+      renderEquipmentsTab();
+    }
+
+    function removeWorkingEquipmentItem(id) {
+      state.workingEquipments = state.workingEquipments.filter(i => i.id !== id);
+      renderEquipmentsTab();
+    }
+
+    function addBlankEquipmentRow() {
+      const proj = getSelectedProject();
+      const d = proj ? computeShootDays(proj.startDate, proj.endDate, proj.shootDays || 1) : 1;
+      state.workingEquipments.push({
+        id: 'ext-' + Date.now(),
+        name: '',
+        qty: 1,
+        days: d,
+        rate: 0
+      });
+      renderEquipmentsTab();
+    }
+
+    function saveKitToSelectedWork() {
+      const proj = getSelectedProject();
+      if (!proj) {
+        showToast('Add and select a work first');
+        return;
+      }
+      const cleanItems = state.workingEquipments.filter(i => i.name.trim() !== '');
+      proj.equipments = JSON.parse(JSON.stringify(cleanItems));
+      state.workingEquipments = JSON.parse(JSON.stringify(cleanItems));
+      persistWorksToStorage();
+      renderEquipmentsTab();
+      showToast('Saved to work');
+    }
+
+    function makeEquipmentInvoiceFromKit() {
+      const proj = getSelectedProject();
+      if (!proj) {
+        showToast('Add and select a work first');
+        return;
+      }
+      const cleanItems = state.workingEquipments.filter(i => i.name.trim() !== '');
+      proj.equipments = JSON.parse(JSON.stringify(cleanItems));
+      state.workingEquipments = JSON.parse(JSON.stringify(cleanItems));
+      persistWorksToStorage();
+
+      state.invoiceType = 'equipment';
+      switchTab('invoices');
+    }
+
+    function updateKitTotalsUI() {
+      const total = state.workingEquipments.reduce((s, i) => s + (i.qty * i.days * i.rate), 0);
+      const count = state.workingEquipments.length;
+      const totalEl = document.getElementById('kit-total-preview');
+      const countEl = document.getElementById('kit-item-count-label');
+      if (totalEl) totalEl.textContent = formatINR(total);
+      if (countEl) countEl.textContent = `${count} item${count === 1 ? '' : 's'}`;
+    }
+
+    function renderEquipmentsTab() {
+      const proj = getSelectedProject();
+      const savedCount = proj && proj.equipments ? proj.equipments.length : 0;
+      document.getElementById('eq-saved-pill').textContent = `${savedCount} Saved`;
+
+      const listEl = document.getElementById('extracted-kit-list');
+      const actionsCard = document.getElementById('kit-actions-card');
+
+      if (!state.workingEquipments.length) {
+        actionsCard.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="row-card rounded-2xl p-5 text-center space-y-2 border border-dashed border-slate-200">
+            <p class="text-xs font-bold text-mintui-slate">No equipment items</p>
+            <button type="button" onclick="addBlankEquipmentRow()" class="px-3.5 py-1.5 rounded-full bg-mintui-emerald text-white text-xs font-bold">
+              + Add Row
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      actionsCard.classList.remove('hidden');
+      listEl.innerHTML = state.workingEquipments.map(item => {
+        const lineTotal = item.qty * item.days * item.rate;
+        return `
+          <div class="row-card rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <input type="text" value="${escapeHtml(item.name)}" placeholder="Item name"
+                oninput="updateWorkingEquipmentField('${item.id}', 'name', this.value)"
+                class="flex-1 bg-[#F6F9FB] border border-slate-200/80 rounded-xl px-2.5 py-1.5 text-xs font-bold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+              <button type="button" onclick="removeWorkingEquipmentItem('${item.id}')"
+                class="w-7 h-7 rounded-lg bg-mintui-coralSoft text-mintui-coral text-xs font-bold flex items-center justify-center shrink-0 hover:bg-red-100">
+                ✕
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 items-end">
+              <div>
+                <span class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Qty</span>
+                <div class="flex items-center justify-between bg-[#F6F9FB] border border-slate-200/80 rounded-xl p-1">
+                  <button type="button" onclick="stepWorkingEquipmentQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-mintui-slate font-bold text-xs shadow-2xs">−</button>
+                  <span class="text-xs font-extrabold text-mintui-slate">${item.qty}</span>
+                  <button type="button" onclick="stepWorkingEquipmentQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-mintui-emerald text-white font-bold text-xs shadow-2xs">+</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Days</label>
+                <input type="number" min="1" value="${item.days}"
+                  oninput="updateWorkingEquipmentField('${item.id}', 'days', this.value)"
+                  class="w-full bg-[#F6F9FB] border border-slate-200/80 rounded-xl px-2.5 py-1.5 text-xs font-bold text-center text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+              </div>
+
+              <div>
+                <label class="block text-[9.5px] font-bold uppercase text-mintui-muted mb-1">Rate (₹)</label>
+                <input type="number" min="0" step="100" value="${item.rate || ''}" placeholder="0"
+                  oninput="updateWorkingEquipmentField('${item.id}', 'rate', this.value)"
+                  class="w-full bg-[#F6F9FB] border border-slate-200/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-right text-mintui-emerald focus:outline-none focus:border-mintui-emerald" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[10.5px]">
+              <span class="text-mintui-muted">${item.qty} × ${item.days}d @ ${formatINR(item.rate)}</span>
+              <span class="font-extrabold text-mintui-slate">${formatINR(lineTotal)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateKitTotalsUI();
+    }
+
+    // =========================================================================
+    // TAB 3: BILLING PROFILE & INVOICES (ZERO PRESET TEXT)
+    // =========================================================================
+    function toggleBillingProfilePanel() {
+      const body = document.getElementById('billing-profile-body');
+      const chev = document.getElementById('billing-profile-chevron');
+      const isHidden = body.classList.toggle('hidden');
+      chev.textContent = isHidden ? 'Edit ▾' : 'Hide ▴';
+    }
+
+    function syncBillingProfileInputs() {
+      document.getElementById('bp-name').value = state.billingProfile.name || '';
+      document.getElementById('bp-address').value = state.billingProfile.address || '';
+      document.getElementById('bp-contact').value = state.billingProfile.contact || '';
+      document.getElementById('bp-gstin').value = state.billingProfile.gstin || '';
+      document.getElementById('bp-bank').value = state.billingProfile.bank || '';
+
+      const sub = document.getElementById('billing-profile-subtitle');
+      sub.textContent = state.billingProfile.name
+        ? state.billingProfile.name
+        : 'Set business name, GSTIN & bank details';
+    }
+
+    function saveBillingProfile() {
+      state.billingProfile = {
+        name: document.getElementById('bp-name').value.trim(),
+        address: document.getElementById('bp-address').value.trim(),
+        contact: document.getElementById('bp-contact').value.trim(),
+        gstin: document.getElementById('bp-gstin').value.trim(),
+        bank: document.getElementById('bp-bank').value.trim()
+      };
+      try {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(state.billingProfile));
+      } catch (e) {
+        console.error(e);
+      }
+      const sub = document.getElementById('billing-profile-subtitle');
+      sub.textContent = state.billingProfile.name
+        ? state.billingProfile.name
+        : 'Set business name, GSTIN & bank details';
+      renderInvoiceStationery();
+    }
+
+    function updateCustomInvoiceNumber(val) {
+      state.customInvoiceNumbers[state.invoiceType] = val.trim();
+      const displayNum = state.customInvoiceNumbers[state.invoiceType];
+      document.getElementById('inv-badge-id').textContent = displayNum ? `#${displayNum}` : '—';
+      renderInvoiceStationery();
+    }
+
+    function updateCustomInvoiceDate(val) {
+      state.customInvoiceDate = val;
+      renderInvoiceStationery();
+    }
+
+    function setInvoiceTabType(type) {
+      state.invoiceType = type;
+      const eqBtn = document.getElementById('inv-seg-equipment');
+      const remBtn = document.getElementById('inv-seg-remuneration');
+      const currentNum = state.customInvoiceNumbers[type] || '';
+
+      if (type === 'equipment') {
+        eqBtn.className = 'py-2 rounded-lg text-xs font-bold transition bg-mintui-emerald text-white shadow-2xs';
+        remBtn.className = 'py-2 rounded-lg text-xs font-semibold transition text-mintui-muted hover:text-mintui-slate';
+      } else {
+        remBtn.className = 'py-2 rounded-lg text-xs font-bold transition bg-mintui-emerald text-white shadow-2xs';
+        eqBtn.className = 'py-2 rounded-lg text-xs font-semibold transition text-mintui-muted hover:text-mintui-slate';
+      }
+      document.getElementById('inv-badge-id').textContent = currentNum ? `#${currentNum}` : '—';
+      const numInput = document.getElementById('inv-number-input');
+      if (numInput) numInput.value = currentNum;
+
+      renderInvoicesTab();
+    }
+
+    function toggleInvoiceTax(key) {
+      state.taxSettings[key] = !state.taxSettings[key];
+      renderInvoiceStationery();
+    }
+
+    function updateSelectedWorkInvoiceMeta(field, val) {
+      const proj = getSelectedProject();
+      if (!proj) return;
+      proj[field] = Math.max(0, parseFloat(val) || 0);
+      persistWorksToStorage();
+      renderInvoiceStationery();
+    }
+
+    function getCalculatedInvoice() {
+      const proj = getSelectedProject();
+      const { gst, tds } = state.taxSettings;
+
+      if (!proj) {
+        return { empty: true };
+      }
+
+      if (state.invoiceType === 'equipment') {
+        const items = (proj.equipments && proj.equipments.length)
+          ? proj.equipments
+          : state.workingEquipments;
+        const subtotal = items.reduce((s, i) => s + (i.qty * i.days * i.rate), 0);
+        const gstAmt = gst ? Math.round(subtotal * 0.18) : 0;
+        const tdsAmt = tds ? Math.round(subtotal * 0.10) : 0;
+        return {
+          invNumber: state.customInvoiceNumbers.equipment,
+          invDate: state.customInvoiceDate,
+          heading: 'Equipment Invoice',
+          proj,
+          items,
+          subtotal,
+          gstAmt,
+          tdsAmt,
+          grandTotal: subtotal + gstAmt - tdsAmt
+        };
+      } else {
+        const shootDays = Math.max(1, proj.shootDays || 1);
+        const dayRate = proj.dayRate || 0;
+        const subtotal = shootDays * dayRate;
+        const gstAmt = gst ? Math.round(subtotal * 0.18) : 0;
+        const tdsAmt = tds ? Math.round(subtotal * 0.10) : 0;
+        return {
+          invNumber: state.customInvoiceNumbers.remuneration,
+          invDate: state.customInvoiceDate,
+          heading: 'Remuneration Invoice',
+          proj,
+          shootDays,
+          dayRate,
+          subtotal,
+          gstAmt,
+          tdsAmt,
+          grandTotal: subtotal + gstAmt - tdsAmt
+        };
+      }
+    }
+
+    function renderInvoicesTab() {
+      syncBillingProfileInputs();
+      const proj = getSelectedProject();
+      const box = document.getElementById('inv-controls-box');
+
+      if (!proj) {
+        box.innerHTML = `<p class="text-xs text-mintui-muted">Add and select a work first.</p>`;
+        document.getElementById('invoice-stationery-content').innerHTML = '';
+        return;
+      }
+
+      if (state.invoiceType === 'equipment') {
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-mintui-slate">Tax</span>
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-1.5 bg-[#F6F9FB] rounded-xl px-3 py-1.5 cursor-pointer border border-slate-200/70">
+                <input type="checkbox" ${state.taxSettings.gst ? 'checked' : ''} onchange="toggleInvoiceTax('gst')" class="accent-[#46B678]" />
+                <span class="text-[11px] font-bold text-mintui-slate">18% GST</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-[#F6F9FB] rounded-xl px-3 py-1.5 cursor-pointer border border-slate-200/70">
+                <input type="checkbox" ${state.taxSettings.tds ? 'checked' : ''} onchange="toggleInvoiceTax('tds')" class="accent-[#46B678]" />
+                <span class="text-[11px] font-bold text-mintui-slate">10% TDS</span>
+              </label>
+            </div>
+          </div>
+        `;
+      } else {
+        const daysVal = computeShootDays(proj.startDate, proj.endDate, proj.shootDays || 1);
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-mintui-muted mb-1">Shoot Days</label>
+              <input type="number" min="1" value="${daysVal}" oninput="updateSelectedWorkInvoiceMeta('shootDays', this.value)"
+                class="w-full bg-[#F6F9FB] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-mintui-muted mb-1">Day Rate (₹)</label>
+              <input type="number" min="0" step="500" value="${proj.dayRate || ''}" placeholder="0" oninput="updateSelectedWorkInvoiceMeta('dayRate', this.value)"
+                class="w-full bg-[#F6F9FB] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-mintui-slate focus:outline-none focus:border-mintui-emerald" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            <label class="flex items-center justify-between bg-[#F6F9FB] rounded-xl px-3 py-2 cursor-pointer">
+              <span class="text-[11px] font-semibold text-mintui-slate">18% GST</span>
+              <input type="checkbox" ${state.taxSettings.gst ? 'checked' : ''} onchange="toggleInvoiceTax('gst')" class="accent-[#46B678]" />
+            </label>
+            <label class="flex items-center justify-between bg-[#F6F9FB] rounded-xl px-3 py-2 cursor-pointer">
+              <span class="text-[11px] font-semibold text-mintui-slate">10% TDS</span>
+              <input type="checkbox" ${state.taxSettings.tds ? 'checked' : ''} onchange="toggleInvoiceTax('tds')" class="accent-[#46B678]" />
+            </label>
+          </div>
+        `;
+      }
+
+      renderInvoiceStationery();
+    }
+
+    function renderInvoiceStationery() {
+      const inv = getCalculatedInvoice();
+      const target = document.getElementById('invoice-stationery-content');
+      if (inv.empty) return;
+
+      const bp = state.billingProfile;
+
+      let itemsMarkup = '';
+      if (state.invoiceType === 'equipment') {
+        if (!inv.items || !inv.items.length) {
+          itemsMarkup = `
+            <div class="py-4 text-center space-y-2">
+              <p class="text-xs font-bold text-mintui-slate">No equipment items</p>
+              <button onclick="switchTab('equipments')" class="px-3 py-1.5 rounded-full bg-mintui-emerald text-white text-[11px] font-bold">
+                Add Equipments
+              </button>
+            </div>
+          `;
+        } else {
+          itemsMarkup = inv.items.map(i => `
+            <div class="flex items-center justify-between text-[11px] py-1.5 border-b border-slate-100">
+              <div class="pr-2 min-w-0">
+                <p class="font-bold text-mintui-slate truncate">${escapeHtml(i.name)}</p>
+                <p class="text-[10px] text-mintui-muted">${i.qty} × ${i.days}d @ ${formatINR(i.rate)}</p>
+              </div>
+              <span class="font-extrabold text-mintui-slate shrink-0">${formatINR(i.qty * i.days * i.rate)}</span>
+            </div>
+          `).join('');
+        }
+      } else {
+        itemsMarkup = `
+          <div class="flex items-center justify-between text-[11px] py-1.5 border-b border-slate-100">
+            <div>
+              <p class="font-bold text-mintui-slate">${escapeHtml(inv.proj.title)}</p>
+              <p class="text-[10px] text-mintui-muted">${inv.shootDays}d × ${formatINR(inv.dayRate)}</p>
+            </div>
+            <span class="font-extrabold text-mintui-slate">${formatINR(inv.subtotal)}</span>
+          </div>
+        `;
+      }
+
+      target.innerHTML = `
+        <div class="flex items-start justify-between border-b border-slate-100 pb-3 gap-2">
+          <div class="min-w-0">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-mintui-emerald">${inv.heading}</span>
+            ${bp.name ? `<h3 class="text-sm font-extrabold text-mintui-slate mt-0.5 truncate">${escapeHtml(bp.name)}</h3>` : ''}
+            ${bp.address ? `<p class="text-[10px] text-mintui-muted">${escapeHtml(bp.address)}</p>` : ''}
+            ${bp.contact ? `<p class="text-[10px] text-mintui-muted">${escapeHtml(bp.contact)}</p>` : ''}
+            ${bp.gstin ? `<p class="text-[10px] font-bold text-mintui-slate mt-0.5">Tax ID: ${escapeHtml(bp.gstin)}</p>` : ''}
+          </div>
+          <div class="text-right shrink-0">
+            ${inv.invNumber ? `<span class="text-xs font-extrabold text-mintui-slate block">#${escapeHtml(inv.invNumber)}</span>` : ''}
+            ${inv.invDate ? `<span class="text-[10px] text-mintui-muted block mt-0.5">${formatShortDate(inv.invDate)}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="flex items-start justify-between py-2 border-b border-slate-100 text-[11px] gap-2">
+          <div class="min-w-0">
+            <span class="text-[9.5px] uppercase tracking-wider text-mintui-muted block">Billed To</span>
+            <span class="font-bold text-mintui-slate block truncate">${escapeHtml(inv.proj.client)}</span>
+            <span class="text-[10px] text-mintui-muted block truncate">${escapeHtml(inv.proj.title)}</span>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-[9.5px] uppercase tracking-wider text-mintui-muted block">Shoot Date</span>
+            <span class="font-bold text-mintui-slate block">${formatShortDate(inv.proj.startDate)}</span>
+            ${inv.proj.location ? `<span class="text-[10px] text-mintui-muted block">${escapeHtml(inv.proj.location)}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="py-1 space-y-0.5">
+          ${itemsMarkup}
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-1 text-xs">
+          <div class="flex justify-between text-mintui-muted text-[11px]">
+            <span>Subtotal</span>
+            <span class="font-bold text-mintui-slate">${formatINR(inv.subtotal)}</span>
+          </div>
+          ${inv.gstAmt > 0 ? `
+            <div class="flex justify-between text-mintui-muted text-[11px]">
+              <span>GST (18%)</span>
+              <span class="font-bold text-mintui-slate">+${formatINR(inv.gstAmt)}</span>
+            </div>
+          ` : ''}
+          ${inv.tdsAmt > 0 ? `
+            <div class="flex justify-between text-mintui-coral text-[11px]">
+              <span>TDS (10%)</span>
+              <span class="font-bold">−${formatINR(inv.tdsAmt)}</span>
+            </div>
+          ` : ''}
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-extrabold text-mintui-slate">Total</span>
+            <span class="text-lg font-extrabold text-mintui-emerald">${formatINR(inv.grandTotal)}</span>
+          </div>
+        </div>
+
+        ${bp.bank ? `
+          <div class="pt-2 border-t border-slate-100">
+            <span class="text-[9.5px] font-bold uppercase tracking-wider text-mintui-muted block">Payment Details</span>
+            <p class="text-[10.5px] text-mintui-slate whitespace-pre-wrap mt-0.5">${escapeHtml(bp.bank)}</p>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function exportInvoicePDF() {
+      setTimeout(() => {
+        if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+          window.AndroidPrint.print('Invoice');
+        } else {
+          window.print();
+        }
+      }, 150);
+    }
+
+    function handoffInvoiceToMail() {
+      switchTab('mail');
+      insertWorkDataChip('invoice');
+    }
+
+    // =========================================================================
+    // TAB 4: CLEAN MAIL COMPOSER (ZERO PRESET TEXT OR TEMPLATES)
+    // =========================================================================
+    function syncMailRecipientIfEmpty() {
+      const proj = getSelectedProject();
+      const toEl = document.getElementById('mail-to-input');
+      if (proj && proj.email && !toEl.value.trim()) {
+        toEl.value = proj.email;
+      }
+    }
+
+    function clearMailComposer() {
+      document.getElementById('mail-to-input').value = '';
+      document.getElementById('mail-subject-input').value = '';
+      document.getElementById('mail-body-input').value = '';
+    }
+
+    // Optional chips that append only user-saved data from the selected work
+    function insertWorkDataChip(type) {
+      const proj = getSelectedProject();
+      if (!proj) {
+        showToast('No saved work selected');
+        return;
+      }
+
+      const toEl = document.getElementById('mail-to-input');
+      const subjEl = document.getElementById('mail-subject-input');
+      const bodyEl = document.getElementById('mail-body-input');
+
+      if (!toEl.value.trim() && proj.email) {
+        toEl.value = proj.email;
+      }
+
+      let snippet = '';
+      if (type === 'summary') {
+        if (!subjEl.value.trim() && proj.title) {
+          subjEl.value = proj.title;
+        }
+        const daysCount = computeShootDays(proj.startDate, proj.endDate, proj.shootDays || 1);
+        const lines = [
+          proj.title ? `Project: ${proj.title}` : '',
+          proj.client ? `Client: ${proj.client}` : '',
+          proj.startDate ? `Dates: ${formatShortDate(proj.startDate)}${daysCount > 1 ? ` – ${formatShortDate(proj.endDate)}` : ''} (${daysCount}d)` : '',
+          proj.location ? `Location: ${proj.location}` : '',
+          `Status: ${proj.status === 'unconfirmed' ? 'Not Confirmed' : 'Confirmed'}`,
+          proj.dayRate ? `Day Rate: ${formatINR(proj.dayRate)}` : '',
+          proj.notes ? `Notes: ${proj.notes}` : ''
+        ].filter(Boolean);
+        snippet = lines.join('\n');
+      } else if (type === 'equipment') {
+        const kitItems = (proj.equipments && proj.equipments.length)
+          ? proj.equipments
+          : state.workingEquipments;
+        if (!kitItems.length) {
+          showToast('No equipment items on selected work');
+          return;
+        }
+        const itemLines = kitItems.map((i, idx) =>
+          `${idx + 1}. ${i.name} — ${i.qty} × ${i.days}d @ ${formatINR(i.rate)} = ${formatINR(i.qty * i.days * i.rate)}`
+        );
+        const kitTotal = kitItems.reduce((s, i) => s + (i.qty * i.days * i.rate), 0);
+        snippet = [...itemLines, `Total: ${formatINR(kitTotal)}`].join('\n');
+      } else if (type === 'invoice') {
+        const inv = getCalculatedInvoice();
+        if (inv.empty || inv.grandTotal <= 0) {
+          showToast('Invoice total is ₹0');
+          return;
+        }
+        if (!subjEl.value.trim()) {
+          subjEl.value = `${inv.heading}${inv.invNumber ? ` #${inv.invNumber}` : ''} — ${proj.title}`;
+        }
+        const lines = [
+          `${inv.heading}${inv.invNumber ? ` (#${inv.invNumber})` : ''}`,
+          `Project: ${proj.title}`,
+          `Total: ${formatINR(inv.grandTotal)}`
+        ];
+        snippet = lines.join('\n');
+      }
+
+      if (!snippet) return;
+      bodyEl.value = bodyEl.value.trim()
+        ? `${bodyEl.value.trim()}\n\n${snippet}`
+        : snippet;
+    }
+
+    function copyMailBody() {
+      const textarea = document.getElementById('mail-body-input');
+      textarea.select();
+      document.execCommand('copy');
+      showToast('Copied');
+    }
+
+    function dispatchMail() {
+      const to = document.getElementById('mail-to-input').value.trim();
+      const subject = encodeURIComponent(document.getElementById('mail-subject-input').value.trim());
+      const body = encodeURIComponent(document.getElementById('mail-body-input').value.trim());
+
+      if (!to) {
+        showToast('Enter client email');
+        return;
+      }
+      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+    }
+
+    // =========================================================================
+    // INIT ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      syncProjectSelects();
+      renderDatesTab();
+      renderEquipmentsTab();
+      renderInvoicesTab();
+    });
+  </script>
+</body>
+</html>

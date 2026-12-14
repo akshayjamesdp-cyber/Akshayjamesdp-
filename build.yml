@@ -1,0 +1,145 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get your files
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install app tools
+        run: |
+          echo '{"name":"dop-manager","version":"1.0.0","private":true}' > package.json
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @fontsource/plus-jakarta-sans@5
+
+      - name: Prepare app files (works offline on the phone)
+        run: |
+          mkdir -p www/lib www/fonts
+          cp index.html www/index.html
+          curl -fL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o www/lib/pdf.min.js
+          curl -fL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js -o www/lib/pdf.worker.min.js
+          curl -fL https://cdn.tailwindcss.com/3.4.17 -o www/lib/tailwind.js || curl -fL https://cdn.tailwindcss.com -o www/lib/tailwind.js
+          for w in 400 500 600 700 800; do
+            cp node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-$w-normal.woff2 www/fonts/
+            echo "@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:$w;font-display:swap;src:url('plus-jakarta-sans-latin-$w-normal.woff2') format('woff2');}" >> www/fonts/fonts.css
+          done
+          test "$(stat -c%s www/lib/tailwind.js)" -gt 10000
+          test "$(stat -c%s www/lib/pdf.min.js)" -gt 10000
+          test "$(stat -c%s www/lib/pdf.worker.min.js)" -gt 10000
+          ls -la www www/lib www/fonts
+
+      - name: Create Android project
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.akshayjamesdp.dopmanager",
+            "appName": "DOP Manager",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+          npx cap add android
+
+      - name: Add invoice printing (Save as PDF)
+        run: |
+          MAIN=$(find android/app/src/main/java -name MainActivity.java | head -n 1)
+          echo "Writing $MAIN"
+          cat > "$MAIN" <<'EOF'
+          package com.akshayjamesdp.dopmanager;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.os.Bundle;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WebView webView = getBridge().getWebView();
+              webView.addJavascriptInterface(new PrintBridge(this, webView), "AndroidPrint");
+            }
+
+            public static class PrintBridge {
+              private final Activity activity;
+              private final WebView webView;
+
+              PrintBridge(Activity activity, WebView webView) {
+                this.activity = activity;
+                this.webView = webView;
+              }
+
+              @JavascriptInterface
+              public void print(final String jobName) {
+                activity.runOnUiThread(new Runnable() {
+                  @Override
+                  public void run() {
+                    PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                    String name = (jobName == null || jobName.isEmpty()) ? "Invoice" : jobName;
+                    PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(name);
+                    pm.print(name, adapter, new PrintAttributes.Builder().build());
+                  }
+                });
+              }
+            }
+          }
+          EOF
+
+      - name: Make app icon
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          mkdir -p assets
+          convert -size 1024x1024 xc:'#46B678' -fill white -draw 'circle 512,512 512,250' -fill '#46B678' -draw 'circle 512,512 512,340' -fill white -draw 'circle 512,512 512,420' assets/icon-only.png
+          convert -size 1024x1024 xc:none -fill none -stroke white -strokewidth 64 -draw 'circle 512,512 512,262' -fill white -stroke none -draw 'circle 512,512 512,110' assets/icon-foreground.png
+          convert -size 1024x1024 xc:'#46B678' assets/icon-background.png
+          npx --yes @capacitor/assets generate --android
+
+      - name: Put web files into the app
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../DOP-Manager.apk
+
+      - name: Keep APK as a download
+        uses: actions/upload-artifact@v4
+        with:
+          name: DOP-Manager-APK
+          path: DOP-Manager.apk
+
+      - name: Publish APK to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: DOP Manager build ${{ github.run_number }}
+          files: DOP-Manager.apk
